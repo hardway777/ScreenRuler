@@ -88,7 +88,7 @@ namespace ScreenRuler
 
         #region Line Drawing
 
-        public static void DrawLineWithLength(Graphics g, Pen pen, Brush brush, Font font, Point p1, Point p2)
+        public static void DrawLineWithLength(Graphics g, Pen pen, Brush brush, Font font, Point p1, Point p2, double? length = null)
         {
             g.DrawLine(pen, p1, p2);
             g.FillEllipse(brush, p1.X - 3, p1.Y - 3, 6, 6);
@@ -97,7 +97,7 @@ namespace ScreenRuler
             double distanceInPixels = Math.Sqrt(Math.Pow(p2.X - p1.X, 2) + Math.Pow(p2.Y - p1.Y, 2));
             if (distanceInPixels == 0) return;
 
-            double distanceInUnits = CalibrationSettings.ToUnits(distanceInPixels);
+            double distanceInUnits = length ?? CalibrationSettings.ToUnits(distanceInPixels);
             string text = $"{distanceInUnits:F2} {CalibrationSettings.UnitName}";
 
             var midpoint = new PointF((p1.X + p2.X) / 2.0f, (p1.Y + p2.Y) / 2.0f);

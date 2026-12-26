@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -227,7 +228,8 @@ namespace ScreenRuler
                 switch (_currentMode)
                 {
                     case DrawingMode.Lines when _previewPoints.Count == 1:
-                        DrawingHelpers.DrawLineWithLength(g, pen, brush, font, _previewPoints[0], canvasMousePosition);
+                        DrawingHelpers.DrawLineWithLength(g, pen, brush, font, _previewPoints[0], canvasMousePosition,
+                            GetCorrectedLength(_previewPoints[0], canvasMousePosition));
                         break;
                     case DrawingMode.Angles when _previewPoints.Count == 1:
                         DrawingHelpers.DrawLineWithLength(g, pen, brush, font, _previewPoints[0], canvasMousePosition);
@@ -703,7 +705,7 @@ namespace ScreenRuler
                 {
                     using (var dialog = new InputDialog("Set Base Width", "Enter the true width of the base line:"))
                     {
-                        if (dialog.ShowDialog() != DialogResult.OK || !double.TryParse(dialog.InputText, out _tempPerspectiveWidth))
+                        if (dialog.ShowDialog() != DialogResult.OK || !TryParsePositive(dialog.InputText, out _tempPerspectiveWidth))
                         {
                             ResetDrawingState();
                             return;
@@ -714,7 +716,7 @@ namespace ScreenRuler
                 {
                     using (var dialog = new InputDialog("Set True Height", "Enter the true height of the side edge:"))
                     {
-                        if (dialog.ShowDialog() != DialogResult.OK || !double.TryParse(dialog.InputText, out double height))
+                        if (dialog.ShowDialog() != DialogResult.OK || !TryParsePositive(dialog.InputText, out double height))
                         {
                             ResetDrawingState();
                             return;
@@ -751,11 +753,7 @@ namespace ScreenRuler
                     HandleShapeCompletion(2, () =>
                     {
                         var newLine = new LineShape { P1 = _previewPoints[0], P2 = _previewPoints[1], Color = GetNextColor() };
-                        var grid = _shapes.OfType<PerspectiveShape>().FirstOrDefault(p => p.IsPointInside(newLine.P1) && p.IsPointInside(newLine.P2));
-                        if (grid != null)
-                        {
-                            newLine.OverriddenLength = grid.GetPerspectiveCorrectedLength(newLine.P1, newLine.P2);
-                        }
+                        newLine.OverriddenLength = GetCorrectedLength(newLine.P1, newLine.P2);
                         return newLine;
                     });
                     break;
@@ -787,6 +785,23 @@ namespace ScreenRuler
         }
 
         private Color GetNextColor() => _lineColors[_lineColorIndex];
+
+        // Perspective-corrected length of a segment, if both points lie in the same perspective plane
+        private double? GetCorrectedLength(Point a, Point b)
+        {
+            var grid = _shapes.OfType<PerspectiveShape>()
+                              .FirstOrDefault(s => s.Contains(a) && s.Contains(b));
+            if (grid == null) return null;
+
+            // A negative result means the calculation failed (a degenerate plane), then there is no correction
+            double length = grid.GetPerspectiveCorrectedLength(a, b);
+            return length >= 0 ? length : (double?)null;
+        }
+
+        // Accepts both "2.5" and "2,5" regardless of regional settings; the value must be positive
+        private static bool TryParsePositive(string s, out double value) =>
+            double.TryParse(s.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+            && value > 0;
 
         private IEnumerable<Point> GetAllSnapPoints() => _shapes.SelectMany(s => s.GetSnapPoints());
 
