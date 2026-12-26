@@ -2,18 +2,22 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
+English | [Русский](README_RU.md)
+
 A versatile, on-screen measurement tool for Windows, built with C# and Windows Forms. What started as a simple ruler has evolved into a powerful 2D measurement and annotation tool, perfect for designers, engineers, and game developers.
 
 It allows you to measure pixels, calibrate to real-world units, and analyze geometry on a static, pannable canvas captured from your screen, now with support for perspective correction.
 
-![Advanced Screen Ruler v5.0 in action](https://github.com/hardway777/ScreenRuler/blob/main/images/screenshotv5.png)
+![Advanced Screen Ruler in action](https://github.com/hardway777/ScreenRuler/blob/main/images/screenshotv5.png)
 
 ## ✨ Features
 
--   **Perspective Measurement**: Define a 4-point perspective plane on an image and measure distances within it as if you were on a flat surface. The tool uses a robust geometric method to provide accurate, perspective-corrected measurements.
+-   **Perspective Measurement**: Define a 4-point perspective plane on an image and measure distances within it as if you were on a flat surface. The tool builds a projective mapping (homography) of the plane to provide accurate, perspective-corrected measurements.
+
+-   **Mode Panel & Help Card**: Switch tools with a compact panel that folds into a small rounded square with the key of the current mode and unfolds under the cursor. A pin button keeps it unfolded, and the header moves it around the window. The `?` button opens a separate help card that explains the current mode and highlights the step the tool is waiting for — it never steals focus, so hotkeys keep working while it is open.
 
 -   **Comprehensive Drawing Toolkit**: Switch between multiple tools to measure anything you need.
-    -   **Lines**: Measure distance between two points, with or without perspective correction.
+    -   **Lines**: Measure distance between two points, with or without perspective correction, with a live preview of the corrected length while drawing.
     -   **Angles**: Three-point angle measurement with inner/outer angle toggle.
     -   **Circles**: Define by center and radius.
     -   **Rectangles**: Define by diagonal corners, with length labels for each side.
@@ -22,6 +26,7 @@ It allows you to measure pixels, calibrate to real-world units, and analyze geom
 
 -   **Advanced Precision Tools**: Draw with CAD-like accuracy.
     -   **Snap to Points (S)**: Automatically snap the cursor to the nearest point of any existing shape. Snap radius is adjustable.
+    -   **Fractional Length Input**: Enter real lengths with a dot or a comma (for example, `2.5` or `2,5`).
     -   **Guides (D)**: Display alignment guides when the cursor is horizontally or vertically aligned with other snap points.
     -   **Axis Lock (Shift)**: Restrict drawing to horizontal or vertical axes.
     -   **Cursor Lock (Ctrl)**: Hold to lock the cursor's position for precise clicks.
@@ -41,7 +46,7 @@ It allows you to measure pixels, calibrate to real-world units, and analyze geom
     -   **File Association**: Opens `.sez` files passed as a command-line argument.
 
 -   **In-App Help & UI Enhancements**:
-    -   Press **H** to toggle an on-screen help panel with all hotkeys.
+    -   Press **H** to toggle the help card for the current mode; the Help item of the context menu shows all controls.
     -   Context-sensitive information appears next to the cursor.
     -   All shape labels are drawn in a rounded box for maximum clarity.
 
@@ -52,10 +57,13 @@ It allows you to measure pixels, calibrate to real-world units, and analyze geom
 1.  Go to the [**Releases**](https://github.com/hardway777/ScreenRuler/releases) page of this repository.
 2.  Download the latest `.zip` file.
 3.  Extract the contents and run `ScreenRuler.exe`.
+
+> The pre-compiled build requires the **.NET 8 Desktop Runtime** for Windows ([download](https://dotnet.microsoft.com/download/dotnet/8.0)).
+
 4.  (Optional) To associate `.sez` files, right-click a `.sez` file, choose "Open with" > "Choose another app", find and select `ScreenRuler.exe`, and check "Always use this app".
 
 ### For Developers (Building from Source)
-*Requires .NET 6.0+ and Visual Studio 2022.*
+*Requires .NET 8 SDK and Visual Studio 2022.*
 
 1.  Clone the repository: `git clone https://github.com/hardway777/ScreenRuler.git`
 2.  Open `ScreenRuler.sln` in Visual Studio and build the project.
@@ -94,9 +102,20 @@ It allows you to measure pixels, calibrate to real-world units, and analyze geom
     -   `Arrow Keys`: Pan the canvas.
     -   `Home`: Reset the canvas pan.
 -   **General**:
-    -   `H`: Toggle the help screen.
+    -   `H`: Toggle the help card for the current mode.
 
 ## Changelog
+
+### v5.2
+-   **New Features:**
+    -   **Mode Panel**: A compact panel for switching tools replaces the old full-screen help. It folds into a small rounded square with the key of the current mode and unfolds when the cursor is over it. A pin button keeps it unfolded, and the header can be dragged to move the panel. In a narrow ruler it unfolds into a single row of badges.
+    -   **Help Card**: The `?` button (or `H`) opens a separate card that explains how to use the current mode and highlights the step the tool is waiting for. It never steals focus, so hotkeys keep working while it is open.
+    -   **Live Length Preview**: Lines show the perspective-corrected length while you are still drawing.
+    -   **Fractional Length Input**: Real lengths can be entered with a dot or a comma (for example, `2.5` or `2,5`).
+-   **Improvements & Fixes:**
+    -   **Accurate Perspective Measurement**: Inside a perspective plane, distances are now computed with a projective mapping (homography) instead of two affine triangles. On a synthetic test scene the measurement error dropped from ~9% RMS to under 1%.
+    -   Labels along lines are no longer upside down when the line runs from right to left.
+    -   Snap to Points now also works for the first point of a shape, for markers, and for the center of a circle.
 
 ### v5.1
 -   **Improvements & Fixes:**
@@ -119,7 +138,7 @@ It allows you to measure pixels, calibrate to real-world units, and analyze geom
 ### v4.1
 -   **Improvements & Fixes:**
     -   Fixed label drawing logic for all shapes.
-	
+
 ### v4.0
 -   **New Features:**
     -   Added interactive recalibration mode (`R`).
