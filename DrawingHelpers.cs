@@ -7,7 +7,7 @@ namespace ScreenRuler
     {
         #region Text in a Box
 
-        private static GraphicsPath CreateRoundedRectanglePath(RectangleF rect, float radius)
+        public static GraphicsPath CreateRoundedRectanglePath(RectangleF rect, float radius)
         {
             var path = new GraphicsPath();
             if (radius <= 0)
@@ -53,7 +53,10 @@ namespace ScreenRuler
 
             g.TranslateTransform(position.X, position.Y);
 
-            float finalAngle = angle;
+            // Text along a line that runs from right to left would come out upside down, so it is turned around.
+            // The angle is first brought into the range 0..360, otherwise lines going up to the left are missed.
+            float finalAngle = angle % 360;
+            if (finalAngle < 0) finalAngle += 360;
             if (finalAngle > 90 && finalAngle < 270)
             {
                 finalAngle -= 180;

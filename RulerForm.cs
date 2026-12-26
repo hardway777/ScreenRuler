@@ -62,7 +62,6 @@ namespace ScreenRuler
         private int _snapRadius = 10;
         private Point? _snappedPoint = null;
         private bool _measureOuterAngle = false;
-        private bool _showHelp = false;
         private bool _isCursorLocked = false;
         private LineShape? _hoveredLine = null;
 
@@ -128,12 +127,6 @@ namespace ScreenRuler
 
             using (Font font = new Font("Segoe UI", 8))
             {
-                if (_showHelp)
-                {
-                    DrawHelpScreen(g, font);
-                    return;
-                }
-
                 using (Pen hPen = new Pen(_horizontalColor, 1))
                 using (Brush hBrush = new SolidBrush(_horizontalColor))
                 using (Pen vPen = new Pen(_verticalColor, 1))
@@ -159,51 +152,7 @@ namespace ScreenRuler
                     DrawGuides(g);
                     DrawCenterInfo(g, infoBrush, font);
                     DrawUIIndicators(g, infoBrush, font);
-                }
-            }
-        }
-
-        private void DrawHelpScreen(Graphics g, Font font)
-        {
-            using (var bgBrush = new SolidBrush(Color.FromArgb(220, 30, 30, 30)))
-            {
-                g.FillRectangle(bgBrush, this.ClientRectangle);
-            }
-            using (var textBrush = new SolidBrush(Color.White))
-            {
-                var helpLines = new List<string>
-                {
-                    "--- Drawing Modes ---",
-                    "[1] Lines | [2] Angles | [3] Circles",
-                    "[4] Rectangles | [5] Grid | [*] Markers",
-                    "[6] Perspective | [R] Recalibrate",
-                    "",
-                    "--- Precision Modifiers ---",
-                    "[S] Snap | [D] Guides | [Ctrl] Lock Cursor",
-                    "[Shift] Lock Axis / Fast Pan / Viewport Drag",
-                    "",
-                    "--- Mouse Controls ---",
-                    "LMB - Place points",
-                    "MMB - Cancel drawing / Clear all",
-                    "Wheel - Adjust context value",
-                    "Shift+Wheel - Adjust Overlay Opacity",
-                    "",
-                    "--- Canvas ---",
-                    "[Arrows] Pan | [Home] Reset Pan",
-                    "[C] Capture BG | [X] Clear BG",
-                    "",
-                    "[H] - Close Help"
-                };
-                float totalHeight = helpLines.Count * font.Height;
-                float startY = (this.Height - totalHeight) / 2;
-
-                using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center })
-                {
-                    for (int i = 0; i < helpLines.Count; i++)
-                    {
-                        var pos = new PointF(this.Width / 2, startY + i * font.Height);
-                        DrawingHelpers.DrawStringWithShadow(g, helpLines[i], font, textBrush, pos, sf, Color.Black);
-                    }
+                    DrawModePanel(g, font);
                 }
             }
         }
@@ -438,6 +387,7 @@ namespace ScreenRuler
             {
                 _gridCellSize = CalibrationSettings.ToUnits(this.Width / 10);
             }
+            UpdateHelpCard();
             this.Invalidate();
         }
 
@@ -483,7 +433,7 @@ namespace ScreenRuler
                 case Keys.D6: newMode = DrawingMode.Perspective; break;
                 case Keys.S: _isSnapEnabled = !_isSnapEnabled; break;
                 case Keys.D: _isGuidesEnabled = !_isGuidesEnabled; break;
-                case Keys.H: _showHelp = !_showHelp; break;
+                case Keys.H: ToggleModeHelp(); break;
                 case Keys.C: CaptureScreen(); break;
                 case Keys.X: ClearBackground(); break;
                 case Keys.R: newMode = DrawingMode.Recalibrate; break;
@@ -551,6 +501,7 @@ namespace ScreenRuler
             }
             if (e.Button == MouseButtons.Left)
             {
+                if (TryHandlePanelClick(e.Location)) return;
                 _isPotentialClick = true;
                 dragCursorPoint = Cursor.Position;
                 dragFormPoint = this.Location;
@@ -561,6 +512,7 @@ namespace ScreenRuler
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            UpdatePanelHover(e.Location);
             Point processedMousePosition = e.Location;
             _snappedPoint = null;
             _hoveredLine = null;
@@ -630,24 +582,26 @@ namespace ScreenRuler
                     else processedMousePosition.X = startPoint.X;
                 }
                 
-                if (_isSnapEnabled)
-                {
-                    canvasMousePos = Point.Add(processedMousePosition, new Size(_canvasOffset));
-                    Point? closestPoint = FindClosestSnapPoint(canvasMousePos);
-                    if (closestPoint.HasValue)
-                    {
-                        processedMousePosition = Point.Subtract(closestPoint.Value, new Size(_canvasOffset));
-                        _snappedPoint = closestPoint;
+            }
 
-                        Point screenPoint = this.PointToScreen(processedMousePosition);
-                        if (Cursor.Position != screenPoint)
-                        {
-                            Cursor.Position = screenPoint;
-                        }
+            // Snapping also applies to the first point of a shape and to markers
+            if (_isSnapEnabled)
+            {
+                canvasMousePos = Point.Add(processedMousePosition, new Size(_canvasOffset));
+                Point? closestPoint = FindClosestSnapPoint(canvasMousePos);
+                if (closestPoint.HasValue)
+                {
+                    processedMousePosition = Point.Subtract(closestPoint.Value, new Size(_canvasOffset));
+                    _snappedPoint = closestPoint;
+
+                    Point screenPoint = this.PointToScreen(processedMousePosition);
+                    if (Cursor.Position != screenPoint)
+                    {
+                        Cursor.Position = screenPoint;
                     }
                 }
             }
-            else if (_isGuidesEnabled)
+            else if (_previewPoints.Count == 0 && _isGuidesEnabled)
             {
                 foreach (var point in GetAllSnapPoints())
                 {
@@ -664,6 +618,7 @@ namespace ScreenRuler
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
+            EndPanelDrag();
             if (e.Button == MouseButtons.Left)
             {
                 if (_isPotentialClick)
@@ -741,6 +696,7 @@ namespace ScreenRuler
                     ResetDrawingState();
                     _currentMode = DrawingMode.Lines;
                 }
+                UpdateHelpCard();
                 this.Invalidate();
                 return;
             }
@@ -771,6 +727,7 @@ namespace ScreenRuler
                     _lineColorIndex = (_lineColorIndex + 1) % _lineColors.Count;
                     break;
             }
+            UpdateHelpCard();
             this.Invalidate();
         }
 
@@ -847,6 +804,7 @@ namespace ScreenRuler
 
         private void CaptureScreen()
         {
+            _helpCard?.HideCard();
             this.Visible = false;
             System.Threading.Thread.Sleep(200);
 
@@ -883,6 +841,7 @@ namespace ScreenRuler
 
             this.Visible = true;
             this.Opacity = 1.0;
+            UpdateHelpCard();
             this.Invalidate();
         }
 
@@ -1076,7 +1035,7 @@ namespace ScreenRuler
 
         private void helpMenuItem_Click(object sender, EventArgs e)
         {
-            _showHelp = !_showHelp;
+            ToggleGeneralHelp();
             this.Invalidate();
         }
 
