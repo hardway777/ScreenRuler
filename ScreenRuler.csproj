@@ -13,6 +13,7 @@
     <Product>Screen Ruler</Product>
     <AssemblyVersion>5.2</AssemblyVersion>
     <FileVersion>5.2</FileVersion>
+    <Version>5.2</Version>
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <BaseOutputPath>f:\Projects\ScreenRuler\bin\</BaseOutputPath>
     <PackageIcon>icon.png</PackageIcon>
