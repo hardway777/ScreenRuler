@@ -11,8 +11,8 @@
     <Copyright>Hardway</Copyright>
     <Company>Hardway</Company>
     <Product>Screen Ruler</Product>
-    <AssemblyVersion>5.0</AssemblyVersion>
-    <FileVersion>5.0</FileVersion>
+    <AssemblyVersion>5.2</AssemblyVersion>
+    <FileVersion>5.2</FileVersion>
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <BaseOutputPath>f:\Projects\ScreenRuler\bin\</BaseOutputPath>
     <PackageIcon>icon.png</PackageIcon>
